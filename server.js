@@ -7,6 +7,7 @@ const path = require('path');
 const app = express();
 const PORT = 3000;
 const DB_PATH = path.join(__dirname, 'data', 'buku.json');
+const PEMINJAMAN_PATH = path.join(__dirname, 'data', 'peminjaman.json');
 
 app.use(cors());
 app.use(express.json());
@@ -21,6 +22,16 @@ function readDB() {
 // Helper: tulis DB
 function writeDB(data) {
   fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+// Helper: baca/tulis DB peminjaman
+function readPeminjaman() {
+  const raw = fs.readFileSync(PEMINJAMAN_PATH, 'utf-8');
+  return JSON.parse(raw);
+}
+
+function writePeminjaman(data) {
+  fs.writeFileSync(PEMINJAMAN_PATH, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 // GET semua buku (+ search query)
@@ -97,6 +108,65 @@ app.delete('/api/buku/:id', (req, res) => {
   const deleted = buku.splice(idx, 1)[0];
   writeDB(buku);
   res.json({ success: true, message: 'Buku berhasil dihapus', data: deleted });
+});
+
+// GET semua peminjaman
+app.get('/api/peminjaman', (req, res) => {
+  const peminjaman = readPeminjaman();
+  res.json({ success: true, total: peminjaman.length, data: peminjaman });
+});
+
+// POST pinjam buku
+app.post('/api/peminjaman', (req, res) => {
+  const { bukuId, peminjam } = req.body;
+  if (!bukuId || !peminjam) {
+    return res.status(400).json({ success: false, message: 'Buku dan nama peminjam wajib diisi' });
+  }
+
+  const buku = readDB();
+  const idx = buku.findIndex(b => b.id === bukuId);
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Buku tidak ditemukan' });
+  if (buku[idx].stok < 1) return res.status(400).json({ success: false, message: 'Stok buku habis' });
+
+  buku[idx].stok -= 1;
+  writeDB(buku);
+
+  const list = readPeminjaman();
+  const newPeminjaman = {
+    id: uuidv4(),
+    bukuId,
+    judulBuku: buku[idx].judul,
+    peminjam,
+    tanggalPinjam: new Date().toISOString(),
+    tanggalKembali: null,
+    status: 'Dipinjam'
+  };
+  list.push(newPeminjaman);
+  writePeminjaman(list);
+  res.status(201).json({ success: true, message: 'Buku berhasil dipinjam', data: newPeminjaman });
+});
+
+// PUT kembalikan buku
+app.put('/api/peminjaman/:id/kembalikan', (req, res) => {
+  const list = readPeminjaman();
+  const idx = list.findIndex(p => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ success: false, message: 'Data peminjaman tidak ditemukan' });
+  if (list[idx].status === 'Dikembalikan') {
+    return res.status(400).json({ success: false, message: 'Buku sudah dikembalikan' });
+  }
+
+  list[idx].status = 'Dikembalikan';
+  list[idx].tanggalKembali = new Date().toISOString();
+  writePeminjaman(list);
+
+  const buku = readDB();
+  const bIdx = buku.findIndex(b => b.id === list[idx].bukuId);
+  if (bIdx !== -1) {
+    buku[bIdx].stok += 1;
+    writeDB(buku);
+  }
+
+  res.json({ success: true, message: 'Buku berhasil dikembalikan', data: list[idx] });
 });
 
 // Serve SPA

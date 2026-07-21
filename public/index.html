@@ -349,6 +349,54 @@
       thead th:nth-child(3), tbody td:nth-child(3),
       thead th:nth-child(4), tbody td:nth-child(4) { display: none; }
     }
+
+    /* ── TABS ── */
+    .tabs {
+      max-width: 960px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.5rem;
+      display: flex;
+      gap: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: .7rem 1rem;
+      font-size: .88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .status-badge {
+      display: inline-block;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: .8rem;
+    }
+    .status-dipinjam { background: #fff3cd; color: #7d4a00; }
+    .status-dikembalikan { background: #d8f3dc; color: #1b4332; }
+    .btn-kembali {
+      border: none;
+      padding: .4rem .75rem;
+      border-radius: 6px;
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--white);
+      transition: opacity .15s;
+    }
+    .btn-kembali:hover { opacity: .82; }
+    .btn-kembali:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -360,38 +408,71 @@
     Perpustakaan
     <span class="badge-total" id="badgeTotal">0</span>
   </div>
-  <button class="btn-tambah" onclick="openModal()">
+  <button class="btn-tambah" id="btnHeaderAction" onclick="openModal()">
     <span>＋</span> Tambah Buku
   </button>
 </header>
 
-<!-- SEARCH -->
-<div class="toolbar">
-  <div class="search-wrap">
-    <span class="search-icon">🔍</span>
-    <input type="text" id="searchInput" placeholder="Cari judul, penulis, atau genre..." oninput="handleSearch()" />
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" id="tabBuku" onclick="switchTab('buku')">📚 Buku</button>
+  <button class="tab-btn" id="tabPeminjaman" onclick="switchTab('peminjaman')">📖 Peminjaman</button>
+</div>
+
+<!-- VIEW: BUKU -->
+<div class="view active" id="viewBuku">
+  <!-- SEARCH -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Cari judul, penulis, atau genre..." oninput="handleSearch()" />
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Buku</th>
+            <th>Penerbit</th>
+            <th>Tahun</th>
+            <th>Genre</th>
+            <th>Stok</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="7"><div class="empty-state"><span class="emoji">⏳</span><p>Memuat data...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
-<!-- TABLE -->
-<div class="table-wrap">
-  <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Buku</th>
-          <th>Penerbit</th>
-          <th>Tahun</th>
-          <th>Genre</th>
-          <th>Stok</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody">
-        <tr><td colspan="7"><div class="empty-state"><span class="emoji">⏳</span><p>Memuat data...</p></div></td></tr>
-      </tbody>
-    </table>
+<!-- VIEW: PEMINJAMAN -->
+<div class="view" id="viewPeminjaman">
+  <div class="table-wrap" style="margin-top: 2rem;">
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Buku</th>
+            <th>Peminjam</th>
+            <th>Tgl Pinjam</th>
+            <th>Tgl Kembali</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="peminjamanBody">
+          <tr><td colspan="7"><div class="empty-state"><span class="emoji">⏳</span><p>Memuat data...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -448,6 +529,32 @@
   </div>
 </div>
 
+<!-- MODAL PINJAM -->
+<div class="overlay" id="pinjamOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Pinjam Buku</h2>
+      <button class="btn-close" onclick="closePinjamModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Buku *</label>
+          <select id="pBukuId"></select>
+        </div>
+        <div class="form-group full">
+          <label>Nama Peminjam *</label>
+          <input type="text" id="pPeminjam" placeholder="Nama peminjam" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closePinjamModal()">Batal</button>
+      <button class="btn-primary" onclick="submitPinjam()">Pinjam</button>
+    </div>
+  </div>
+</div>
+
 <!-- CONFIRM DELETE -->
 <div class="confirm-overlay" id="confirmOverlay">
   <div class="confirm-box">
@@ -466,9 +573,11 @@
 
 <script>
   const API = '/api/buku';
+  const API_PEMINJAMAN = '/api/peminjaman';
   let editId = null;
   let deleteId = null;
   let searchTimer = null;
+  let activeTab = 'buku';
 
   // ── LOAD BUKU ──
   async function loadBuku(q = '') {
@@ -626,6 +735,111 @@
   document.getElementById('modalOverlay').addEventListener('click', e => {
     if (e.target === e.currentTarget) closeModal();
   });
+  document.getElementById('pinjamOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closePinjamModal();
+  });
+
+  // ── TAB SWITCH ──
+  function switchTab(tab) {
+    activeTab = tab;
+    document.getElementById('tabBuku').classList.toggle('active', tab === 'buku');
+    document.getElementById('tabPeminjaman').classList.toggle('active', tab === 'peminjaman');
+    document.getElementById('viewBuku').classList.toggle('active', tab === 'buku');
+    document.getElementById('viewPeminjaman').classList.toggle('active', tab === 'peminjaman');
+
+    const btn = document.getElementById('btnHeaderAction');
+    if (tab === 'buku') {
+      btn.innerHTML = '<span>＋</span> Tambah Buku';
+      btn.onclick = openModal;
+      loadBuku();
+    } else {
+      btn.innerHTML = '<span>＋</span> Pinjam Buku';
+      btn.onclick = openPinjamModal;
+      loadPeminjaman();
+    }
+  }
+
+  // ── LOAD PEMINJAMAN ──
+  async function loadPeminjaman() {
+    const res = await fetch(API_PEMINJAMAN);
+    const json = await res.json();
+    renderPeminjamanTable(json.data);
+    document.getElementById('badgeTotal').textContent = json.total;
+  }
+
+  function renderPeminjamanTable(data) {
+    const tbody = document.getElementById('peminjamanBody');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+        <span class="emoji">📭</span>
+        <p>Belum ada peminjaman. Klik <strong>Pinjam Buku</strong> untuk mulai.</p>
+      </div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.map((p, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td class="td-judul">${esc(p.judulBuku)}</td>
+        <td>${esc(p.peminjam)}</td>
+        <td>${fmtTanggal(p.tanggalPinjam)}</td>
+        <td>${p.tanggalKembali ? fmtTanggal(p.tanggalKembali) : '-'}</td>
+        <td><span class="status-badge ${p.status === 'Dikembalikan' ? 'status-dikembalikan' : 'status-dipinjam'}">${p.status}</span></td>
+        <td>
+          <button class="btn-kembali" ${p.status === 'Dikembalikan' ? 'disabled' : ''} onclick="kembalikanBuku('${p.id}')">↩️ Kembalikan</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function fmtTanggal(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  // ── MODAL PINJAM ──
+  async function openPinjamModal() {
+    const res = await fetch(API);
+    const json = await res.json();
+    const select = document.getElementById('pBukuId');
+    const tersedia = (json.data || []).filter(b => b.stok > 0);
+    select.innerHTML = tersedia.length
+      ? tersedia.map(b => `<option value="${b.id}">${esc(b.judul)} (stok: ${b.stok})</option>`).join('')
+      : '<option value="">Tidak ada buku tersedia</option>';
+    document.getElementById('pPeminjam').value = '';
+    document.getElementById('pinjamOverlay').classList.add('active');
+  }
+
+  function closePinjamModal() {
+    document.getElementById('pinjamOverlay').classList.remove('active');
+  }
+
+  async function submitPinjam() {
+    const bukuId = document.getElementById('pBukuId').value;
+    const peminjam = document.getElementById('pPeminjam').value.trim();
+    if (!bukuId || !peminjam) { showToast('Buku dan nama peminjam wajib diisi!', 'error'); return; }
+
+    const res = await fetch(API_PEMINJAMAN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bukuId, peminjam })
+    });
+    const json = await res.json();
+
+    if (json.success) {
+      closePinjamModal();
+      loadPeminjaman();
+      showToast(json.message, 'success');
+    } else {
+      showToast(json.message, 'error');
+    }
+  }
+
+  async function kembalikanBuku(id) {
+    const res = await fetch(`${API_PEMINJAMAN}/${id}/kembalikan`, { method: 'PUT' });
+    const json = await res.json();
+    if (json.success) { loadPeminjaman(); showToast(json.message, 'success'); }
+    else showToast(json.message, 'error');
+  }
 
   // ── INIT ──
   loadBuku();
