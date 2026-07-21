@@ -1,0 +1,42 @@
+[
+  {
+    "id": "a1b2c3d4-0001",
+    "judul": "Laskar Pelangi",
+    "penulis": "Andrea Hirata",
+    "penerbit": "Bentang Pustaka",
+    "tahun": 2005,
+    "genre": "Novel",
+    "stok": 12,
+    "createdAt": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "a1b2c3d4-0002",
+    "judul": "Bumi Manusia",
+    "penulis": "Pramoedya Ananta Toer",
+    "penerbit": "Lentera Dipantara",
+    "tahun": 1980,
+    "genre": "Novel Sejarah",
+    "stok": 8,
+    "createdAt": "2024-01-02T00:00:00.000Z"
+  },
+  {
+    "id": "a1b2c3d4-0003",
+    "judul": "Filosofi Teras",
+    "penulis": "Henry Manampiring",
+    "penerbit": "Kompas",
+    "tahun": 2018,
+    "genre": "Non-fiksi",
+    "stok": 20,
+    "createdAt": "2024-01-03T00:00:00.000Z"
+  },
+  {
+    "id": "5a73a2b5-7808-43a9-bbb7-3d7b21331313",
+    "judul": "belajar vibe coding",
+    "penulis": "adnan",
+    "penerbit": "medan jaya",
+    "tahun": 2026,
+    "genre": "Novel",
+    "stok": 12,
+    "createdAt": "2026-07-21T13:39:01.136Z"
+  }
+]

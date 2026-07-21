@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Perpustakaan — CRUD Buku</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:      #1a1814;
+      --paper:    #f7f4ef;
+      --cream:    #ede9e2;
+      --accent:   #2d6a4f;
+      --accent2:  #52b788;
+      --danger:   #c0392b;
+      --warn:     #e67e22;
+      --border:   #d5cfc5;
+      --muted:    #8a8479;
+      --white:    #ffffff;
+      --shadow:   0 2px 16px rgba(26,24,20,.10);
+      --radius:   10px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      letter-spacing: .02em;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .logo-icon { font-size: 1.6rem; }
+    .badge-total {
+      font-family: 'Inter', sans-serif;
+      font-size: .7rem;
+      font-weight: 600;
+      background: var(--accent2);
+      color: var(--white);
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: 6px;
+    }
+    .btn-tambah {
+      background: var(--accent);
+      color: var(--white);
+      border: none;
+      padding: .55rem 1.2rem;
+      border-radius: var(--radius);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      transition: background .18s;
+    }
+    .btn-tambah:hover { background: var(--accent2); }
+
+    /* ── SEARCH BAR ── */
+    .toolbar {
+      max-width: 960px;
+      margin: 2rem auto 1.2rem;
+      padding: 0 1.5rem;
+      display: flex;
+      gap: .8rem;
+      align-items: center;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #searchInput {
+      width: 100%;
+      padding: .65rem 1rem .65rem 2.4rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: .9rem;
+      background: var(--white);
+      color: var(--ink);
+      transition: border-color .18s;
+    }
+    #searchInput:focus { outline: none; border-color: var(--accent); }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      max-width: 960px;
+      margin: 0 auto 3rem;
+      padding: 0 1.5rem;
+    }
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .875rem;
+    }
+    thead {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    thead th {
+      padding: .75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: .78rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--cream);
+      transition: background .12s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--paper); }
+    tbody td { padding: .75rem 1rem; vertical-align: middle; }
+    .td-judul { font-weight: 600; color: var(--ink); }
+    .td-penulis { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+    .genre-pill {
+      display: inline-block;
+      background: var(--cream);
+      color: var(--accent);
+      font-size: .72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .stok-badge {
+      display: inline-block;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: .8rem;
+    }
+    .stok-ok { background: #d8f3dc; color: #1b4332; }
+    .stok-low { background: #fff3cd; color: #7d4a00; }
+    .stok-empty { background: #ffe0de; color: #7b1a13; }
+
+    .action-btns { display: flex; gap: .4rem; }
+    .btn-edit, .btn-del {
+      border: none;
+      padding: .4rem .75rem;
+      border-radius: 6px;
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn-edit { background: var(--accent); color: var(--white); }
+    .btn-del  { background: var(--danger); color: var(--white); }
+    .btn-edit:hover, .btn-del:hover { opacity: .82; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 3.5rem 1rem;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: .8rem; display: block; }
+    .empty-state p { font-size: .95rem; }
+
+    /* ── MODAL ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,24,20,.55);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .overlay.active { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.22);
+      animation: slideUp .22s ease;
+      overflow: hidden;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal-header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+    }
+    .btn-close {
+      background: none;
+      border: none;
+      color: var(--paper);
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+      opacity: .7;
+      transition: opacity .15s;
+    }
+    .btn-close:hover { opacity: 1; }
+    .modal-body { padding: 1.4rem 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+    .form-group { display: flex; flex-direction: column; gap: .3rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    input, select {
+      padding: .6rem .85rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: .9rem;
+      color: var(--ink);
+      background: var(--white);
+      transition: border-color .18s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--cream);
+      display: flex;
+      justify-content: flex-end;
+      gap: .6rem;
+    }
+    .btn-secondary {
+      background: var(--cream);
+      color: var(--ink);
+      border: none;
+      padding: .6rem 1.2rem;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: .88rem;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--white);
+      border: none;
+      padding: .6rem 1.4rem;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: .88rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent2); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--ink);
+      color: var(--white);
+      padding: .8rem 1.3rem;
+      border-radius: 10px;
+      font-size: .88rem;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      gap: .5rem;
+      max-width: 320px;
+      animation: fadeIn .2s ease;
+    }
+    #toast.show { display: flex; }
+    #toast.success { border-left: 4px solid var(--accent2); }
+    #toast.error   { border-left: 4px solid var(--danger); }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── CONFIRM DIALOG ── */
+    .confirm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,24,20,.55);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+    }
+    .confirm-overlay.active { display: flex; }
+    .confirm-box {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 2rem;
+      width: 340px;
+      text-align: center;
+      box-shadow: 0 8px 40px rgba(0,0,0,.2);
+    }
+    .confirm-box .icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .confirm-box h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: .4rem; }
+    .confirm-box p { color: var(--muted); font-size: .88rem; margin-bottom: 1.3rem; }
+    .confirm-btns { display: flex; gap: .7rem; justify-content: center; }
+    .btn-confirm-del {
+      background: var(--danger);
+      color: var(--white);
+      border: none;
+      padding: .6rem 1.3rem;
+      border-radius: 7px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      thead th:nth-child(3), tbody td:nth-child(3),
+      thead th:nth-child(4), tbody td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">📚</span>
+    Perpustakaan
+    <span class="badge-total" id="badgeTotal">0</span>
+  </div>
+  <button class="btn-tambah" onclick="openModal()">
+    <span>＋</span> Tambah Buku
+  </button>
+</header>
+
+<!-- SEARCH -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Cari judul, penulis, atau genre..." oninput="handleSearch()" />
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Buku</th>
+          <th>Penerbit</th>
+          <th>Tahun</th>
+          <th>Genre</th>
+          <th>Stok</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="7"><div class="empty-state"><span class="emoji">⏳</span><p>Memuat data...</p></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL FORM -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Tambah Buku</h2>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Judul Buku *</label>
+          <input type="text" id="fJudul" placeholder="Masukkan judul buku" />
+        </div>
+        <div class="form-group">
+          <label>Penulis *</label>
+          <input type="text" id="fPenulis" placeholder="Nama penulis" />
+        </div>
+        <div class="form-group">
+          <label>Penerbit</label>
+          <input type="text" id="fPenerbit" placeholder="Nama penerbit" />
+        </div>
+        <div class="form-group">
+          <label>Tahun Terbit</label>
+          <input type="number" id="fTahun" placeholder="2024" min="1000" max="2099" />
+        </div>
+        <div class="form-group">
+          <label>Genre</label>
+          <select id="fGenre">
+            <option value="Umum">Umum</option>
+            <option value="Novel">Novel</option>
+            <option value="Novel Sejarah">Novel Sejarah</option>
+            <option value="Non-fiksi">Non-fiksi</option>
+            <option value="Sains">Sains</option>
+            <option value="Teknologi">Teknologi</option>
+            <option value="Bisnis">Bisnis</option>
+            <option value="Anak-anak">Anak-anak</option>
+            <option value="Agama">Agama</option>
+            <option value="Komik">Komik</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Stok</label>
+          <input type="number" id="fStok" placeholder="0" min="0" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn-primary" onclick="submitForm()" id="btnSubmit">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="icon">🗑️</div>
+    <h3>Hapus Buku?</h3>
+    <p id="confirmMsg">Buku ini akan dihapus permanen dari database.</p>
+    <div class="confirm-btns">
+      <button class="btn-secondary" onclick="closeConfirm()">Batal</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const API = '/api/buku';
+  let editId = null;
+  let deleteId = null;
+  let searchTimer = null;
+
+  // ── LOAD BUKU ──
+  async function loadBuku(q = '') {
+    const url = q ? `${API}?q=${encodeURIComponent(q)}` : API;
+    const res = await fetch(url);
+    const json = await res.json();
+    renderTable(json.data);
+    document.getElementById('badgeTotal').textContent = json.total;
+  }
+
+  // ── RENDER TABLE ──
+  function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+        <span class="emoji">📭</span>
+        <p>Belum ada buku. Klik <strong>Tambah Buku</strong> untuk mulai.</p>
+      </div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.map((b, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>
+          <div class="td-judul">${esc(b.judul)}</div>
+          <div class="td-penulis">${esc(b.penulis)}</div>
+        </td>
+        <td>${esc(b.penerbit)}</td>
+        <td>${b.tahun}</td>
+        <td><span class="genre-pill">${esc(b.genre)}</span></td>
+        <td><span class="stok-badge ${stokClass(b.stok)}">${b.stok}</span></td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-edit" onclick="openEdit('${b.id}')">✏️ Edit</button>
+            <button class="btn-del"  onclick="askDelete('${b.id}', '${esc(b.judul)}')">🗑️ Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function stokClass(s) {
+    if (s === 0) return 'stok-empty';
+    if (s <= 3)  return 'stok-low';
+    return 'stok-ok';
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── SEARCH ──
+  function handleSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      loadBuku(document.getElementById('searchInput').value.trim());
+    }, 300);
+  }
+
+  // ── MODAL TAMBAH ──
+  function openModal() {
+    editId = null;
+    document.getElementById('modalTitle').textContent = 'Tambah Buku';
+    document.getElementById('btnSubmit').textContent = 'Simpan';
+    clearForm();
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+
+  // ── MODAL EDIT ──
+  async function openEdit(id) {
+    const res = await fetch(`${API}/${id}`);
+    const json = await res.json();
+    const b = json.data;
+    editId = id;
+    document.getElementById('modalTitle').textContent = 'Edit Buku';
+    document.getElementById('btnSubmit').textContent = 'Update';
+    document.getElementById('fJudul').value   = b.judul;
+    document.getElementById('fPenulis').value = b.penulis;
+    document.getElementById('fPenerbit').value= b.penerbit;
+    document.getElementById('fTahun').value   = b.tahun;
+    document.getElementById('fGenre').value   = b.genre;
+    document.getElementById('fStok').value    = b.stok;
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  }
+
+  function clearForm() {
+    ['fJudul','fPenulis','fPenerbit','fTahun','fStok'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fGenre').value = 'Umum';
+  }
+
+  // ── SUBMIT ──
+  async function submitForm() {
+    const judul   = document.getElementById('fJudul').value.trim();
+    const penulis = document.getElementById('fPenulis').value.trim();
+    if (!judul || !penulis) { showToast('Judul dan penulis wajib diisi!', 'error'); return; }
+
+    const payload = {
+      judul,
+      penulis,
+      penerbit: document.getElementById('fPenerbit').value.trim(),
+      tahun:    document.getElementById('fTahun').value,
+      genre:    document.getElementById('fGenre').value,
+      stok:     document.getElementById('fStok').value || 0,
+    };
+
+    const url    = editId ? `${API}/${editId}` : API;
+    const method = editId ? 'PUT' : 'POST';
+
+    const res  = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const json = await res.json();
+
+    if (json.success) {
+      closeModal();
+      loadBuku();
+      showToast(json.message, 'success');
+    } else {
+      showToast(json.message, 'error');
+    }
+  }
+
+  // ── DELETE ──
+  function askDelete(id, judul) {
+    deleteId = id;
+    document.getElementById('confirmMsg').textContent = `"${judul}" akan dihapus permanen.`;
+    document.getElementById('confirmOverlay').classList.add('active');
+  }
+
+  function closeConfirm() {
+    document.getElementById('confirmOverlay').classList.remove('active');
+  }
+
+  async function confirmDelete() {
+    const res  = await fetch(`${API}/${deleteId}`, { method: 'DELETE' });
+    const json = await res.json();
+    closeConfirm();
+    if (json.success) { loadBuku(); showToast(json.message, 'success'); }
+    else showToast(json.message, 'error');
+  }
+
+  // ── TOAST ──
+  let toastTimer;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+    t.className = `show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  // ── CLOSE ON OUTSIDE CLICK ──
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // ── INIT ──
+  loadBuku();
+</script>
+</body>
+</html>
